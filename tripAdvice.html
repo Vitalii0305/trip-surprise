@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Опитування для коханої 💕</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-pink-50 flex flex-col items-center justify-center min-h-screen text-gray-800">
+  <div id="quiz" class="bg-white rounded-2xl shadow-xl p-8 max-w-md w-full text-center transition-all duration-500">
+    
+    <!-- Вітальний екран -->
+    <div id="start-screen">
+      <h1 class="text-2xl font-bold mb-4 text-pink-600">Привіт, кохана ❤️</h1>
+      <p class="mb-6">Пройди коротке опитування, щоб дізнатися, яку подорож я для тебе готую ✨</p>
+      <button onclick="startQuiz()" class="bg-pink-500 text-white py-2 px-6 rounded-full hover:bg-pink-600 transition">Почати 💫</button>
+    </div>
+
+    <!-- Опитування -->
+    <form id="quiz-form" class="hidden flex flex-col space-y-6" onsubmit="submitForm(event)">
+      <div id="questions"></div>
+      <button type="submit" id="submitBtn" class="hidden bg-pink-500 text-white py-2 px-6 rounded-full hover:bg-pink-600 transition">Надіслати 💌</button>
+    </form>
+
+    <!-- Екран результату -->
+    <div id="result-screen" class="hidden">
+      <h2 id="result-text" class="text-xl font-semibold mb-4"></h2>
+      <p>Дякую, твої відповіді збережено 💕</p>
+    </div>
+  </div>
+
+  <script>
+    const questionsGeneral = [
+      { q: "Яку погоду ти хочеш у грудні?", a: ["☀️ Сонце і тепло", "❄️ Сніг і святковий настрій"] },
+      { q: "Що для тебе ідеальний день у подорожі?", a: ["Відпочинок біля моря з коктейлем", "Прогулянка старим містом з какао"] },
+      { q: "Який аромат ти любиш більше?", a: ["Крем для засмаги 🏖️", "Кориця і глінтвейн 🎄"] }
+    ];
+
+    const questionsSea = [
+      { q: "Тобі більше подобається:", a: ["Тропічний релакс (Мальдіви, Занзібар)", "Європейський стиль (Канари, Кіпр)"] },
+      { q: "Що для тебе важливіше:", a: ["Спокій і релакс", "Активний відпочинок і пригоди"] },
+      { q: "Яка атмосфера тобі ближча:", a: ["Люксовий курорт 🌺", "Автентичне місце з місцевим колоритом 🌴"] }
+    ];
+
+    const questionsCity = [
+      { q: "Що тебе приваблює більше:", a: ["Різдвяні ярмарки і какао 🎄", "Затишні кафе і музеї ☕️"] },
+      { q: "Який стиль міста тобі ближчий:", a: ["Класична Європа (Відень, Прага)", "Північна магія (Гельсінкі, Стокгольм)"] },
+      { q: "Що ти хочеш відчути:", a: ["Святкову метушню 💫", "Спокій і романтику 💕"] }
+    ];
+
+    let currentStep = 0;
+    let answers = [];
+    let branch = null;
+
+    const startScreen = document.getElementById('start-screen');
+    const form = document.getElementById('quiz-form');
+    const questionsContainer = document.getElementById('questions');
+    const resultScreen = document.getElementById('result-screen');
+    const resultText = document.getElementById('result-text');
+    const submitBtn = document.getElementById('submitBtn');
+
+    function startQuiz() {
+      startScreen.classList.add('hidden');
+      form.classList.remove('hidden');
+      showQuestion();
+    }
+
+    function showQuestion() {
+      const qList = branch ? (branch === "sea" ? questionsSea : questionsCity) : questionsGeneral;
+      if (currentStep >= qList.length) {
+        if (!branch) {
+          // Визначаємо напрям після перших питань
+          const seaCount = answers.filter(a => a.includes("Сонце") || a.includes("мор")).length;
+          branch = seaCount >= 2 ? "sea" : "city";
+          currentStep = 0;
+          showQuestion();
+          return;
+        }
+        submitBtn.classList.remove('hidden');
+        questionsContainer.innerHTML = "<p class='text-lg font-semibold text-pink-600 mb-4'>Майже все 💕 Натисни, щоб надіслати!</p>";
+        return;
+      }
+
+      const q = qList[currentStep];
+      questionsContainer.innerHTML = `
+        <h2 class="text-xl font-semibold mb-4">${q.q}</h2>
+        ${q.a.map(a => `
+          <button type="button" onclick="selectAnswer('${a}')" 
+            class="block w-full bg-pink-100 hover:bg-pink-200 py-2 my-1 rounded-lg transition">
+            ${a}
+          </button>`).join('')}
+      `;
+    }
+
+    function selectAnswer(answer) {
+      answers.push(answer);
+      currentStep++;
+      showQuestion();
+    }
+
+    async function submitForm(e) {
+      e.preventDefault();
+      const result = branch === "sea" ? 
+        "☀️ Відпочинок біля моря" : 
+        "❄️ Затишна святкова подорож";
+      
+      resultText.textContent = result;
+      form.classList.add('hidden');
+      resultScreen.classList.remove('hidden');
+
+      // Відправлення через Formspree
+      await fetch("https://formspree.io/f/xpwyeygj", {
+        method: "POST",
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: "vitalkamukachevo@icloud.com",
+          result: result,
+          answers: answers.join(" | ")
+        })
+      });
+    }
+  </script>
+</body>
+</html>
